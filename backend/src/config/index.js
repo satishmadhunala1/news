@@ -70,6 +70,7 @@ const config = {
     apiKey: process.env.GEMINI_API_KEY || '',
     model: process.env.GEMINI_MODEL || 'gemini-3.8-flash',
     enabled: asBool(process.env.GEMINI_ENABLED, true) && Boolean(process.env.GEMINI_API_KEY),
+    requestTimeoutMs: asInt(process.env.GEMINI_TIMEOUT_MS, 45000),
   },
 
   telegram: {
@@ -79,10 +80,16 @@ const config = {
       asBool(process.env.TELEGRAM_ENABLED, true) &&
       Boolean(process.env.TELEGRAM_BOT_TOKEN) &&
       Boolean(process.env.TELEGRAM_CHAT_ID),
+    // Long-polling getUpdates — only one process (e.g. Render) should poll or Telegram returns 409
+    pollingEnabled: asBool(process.env.TELEGRAM_POLLING_ENABLED, true),
   },
 
   scheduler: {
     enabled: asBool(process.env.SCHEDULER_ENABLED, true),
+    // 30-min runs skip Gemini by default so fetches finish in minutes, not tens of minutes
+    intervalUseAi: asBool(process.env.SCHEDULER_INTERVAL_USE_AI, false),
+    intervalImageEnrichMax: asInt(process.env.SCHEDULER_INTERVAL_IMAGE_MAX, 12),
+    startupStaleMinutes: asInt(process.env.SCHEDULER_STARTUP_STALE_MINUTES, 45),
     // Every 30 minutes: :00 and :30
     intervalCron: process.env.INTERVAL_FETCH_CRON || '*/30 * * * *',
     morningCron: process.env.MORNING_BRIEFING_CRON || '0 9 * * *',

@@ -31,8 +31,10 @@ async function bootstrap() {
       logger.info('Scheduler not started in this process (set RUN_SCHEDULER=true to enable)');
     }
 
-    if (config.telegram.enabled) {
+    if (config.telegram.enabled && config.telegram.pollingEnabled) {
       telegramService.startPolling();
+    } else if (config.telegram.enabled && !config.telegram.pollingEnabled) {
+      logger.info('Telegram bot enabled but polling disabled (set TELEGRAM_POLLING_ENABLED=true on one host)');
     }
   } catch (err) {
     logger.error('Failed to start server', { message: err.message });

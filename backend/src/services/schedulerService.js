@@ -18,7 +18,8 @@ const News = require('../models/News');
 const UserPreferences = require('../models/UserPreferences');
 
 let jobs = [];
-let running = false;
+let fetchRunning = false;
+let briefingRunning = false;
 
 function timeToCron(hhmm, fallback) {
   if (!hhmm || !/^\d{2}:\d{2}$/.test(hhmm)) return fallback;
@@ -38,15 +39,19 @@ function isBreakingArticle(article) {
  * Always stores new articles; Telegram only for new breaking items.
  */
 async function runIntervalFetch() {
-  if (running) {
+  if (fetchRunning) {
     logger.warn('Skipping 30-min fetch: previous job still running');
     return;
   }
-  running = true;
+  fetchRunning = true;
   const label = '30-min news fetch';
+  const useAi = config.scheduler.intervalUseAi;
   try {
-    logger.info(`Scheduler: starting ${label}`);
-    const { report, articles } = await processAndStore({ useAi: true });
+    logger.info(`Scheduler: starting ${label}`, { useAi });
+    const { report, articles } = await processAndStore({
+      useAi,
+      imageEnrichMax: config.scheduler.intervalImageEnrichMax,
+    });
 
     const prefs = await UserPreferences.findOne({ userKey: 'default' }).lean();
     const notificationsOn =
@@ -104,16 +109,16 @@ async function runIntervalFetch() {
     logger.error(`Scheduler ${label} failed`, { message: err.message });
     return { error: err.message };
   } finally {
-    running = false;
+    fetchRunning = false;
   }
 }
 
 async function runBriefing(label) {
-  if (running) {
+  if (briefingRunning) {
     logger.warn(`Skipping ${label}: previous job still running`);
     return;
   }
-  running = true;
+  briefingRunning = true;
   try {
     logger.info(`Scheduler: starting ${label}`);
     const { report, articles } = await processAndStore({ useAi: true });
@@ -160,7 +165,29 @@ async function runBriefing(label) {
     logger.error(`Scheduler ${label} failed`, { message: err.message });
     return { error: err.message };
   } finally {
-    running = false;
+    briefingRunning = false;
+  }
+}
+
+async function runStartupFetchIfStale() {
+  const staleMs = Math.max(15, config.scheduler.startupStaleMinutes) * 60 * 1000;
+  try {
+    const latest = await News.findOne().sort({ fetchedAt: -1 }).select('fetchedAt').lean();
+    const ageMs = latest?.fetchedAt ? Date.now() - new Date(latest.fetchedAt).getTime() : staleMs + 1;
+    if (ageMs < staleMs) {
+      logger.info('Startup fetch skipped: news is still fresh', {
+        fetchedAt: latest?.fetchedAt,
+        ageMinutes: Math.round(ageMs / 60000),
+      });
+      return;
+    }
+    logger.info('Startup fetch: library stale, running interval fetch', {
+      lastFetchedAt: latest?.fetchedAt || null,
+      ageMinutes: latest?.fetchedAt ? Math.round(ageMs / 60000) : null,
+    });
+    await runIntervalFetch();
+  } catch (err) {
+    logger.error('Startup stale fetch failed', { message: err.message });
   }
 }
 
@@ -222,6 +249,13 @@ async function startScheduler() {
   runRetentionCleanup().catch((err) => {
     logger.error('Startup news retention cleanup failed', { message: err.message });
   });
+
+  // Do not wait for :00/:30 if the DB has not been updated recently (e.g. after deploy or downtime)
+  setTimeout(() => {
+    runStartupFetchIfStale().catch((err) => {
+      logger.error('Startup stale fetch failed', { message: err.message });
+    });
+  }, 12_000);
 }
 
 function stopScheduler() {

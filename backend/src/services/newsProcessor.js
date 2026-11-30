@@ -198,7 +198,7 @@ async function fetchFromAllProviders() {
   return { normalized, providerErrors };
 }
 
-async function processAndStore({ useAi = true } = {}) {
+async function processAndStore({ useAi = true, imageEnrichMax = 30 } = {}) {
   const startedAt = Date.now();
   const { normalized, providerErrors } = await fetchFromAllProviders();
 
@@ -213,7 +213,10 @@ async function processAndStore({ useAi = true } = {}) {
   }
 
   // Pull real article images (og:image) when providers omit them — no color placeholders
-  fresh = await enrichMissingImages(fresh, { max: 30, concurrency: 4 });
+  fresh = await enrichMissingImages(fresh, {
+    max: Math.max(0, Math.min(30, imageEnrichMax)),
+    concurrency: 4,
+  });
 
   // Cap AI batch size per run to control cost/time; rest still saved with fallbacks
   const AI_LIMIT = 40;

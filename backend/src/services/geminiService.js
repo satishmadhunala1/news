@@ -55,6 +55,22 @@ function fallbackSummary(article) {
   return article.description || article.title || '';
 }
 
+function withTimeout(promise, ms, label = 'Gemini') {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`${label} request timed out after ${ms}ms`)), ms);
+    promise.then(
+      (v) => {
+        clearTimeout(timer);
+        resolve(v);
+      },
+      (err) => {
+        clearTimeout(timer);
+        reject(err);
+      }
+    );
+  });
+}
+
 /**
  * Process a batch of articles with Gemini.
  * Uses headline + description only — never invents facts.
@@ -108,10 +124,14 @@ Articles:
 ${JSON.stringify(payload)}`;
 
   try {
-    const response = await client.models.generateContent({
-      model: config.gemini.model,
-      contents: prompt,
-    });
+    const response = await withTimeout(
+      client.models.generateContent({
+        model: config.gemini.model,
+        contents: prompt,
+      }),
+      config.gemini.requestTimeoutMs,
+      'Gemini'
+    );
 
     const text = response.text || response?.candidates?.[0]?.content?.parts?.[0]?.text || '';
     const parsed = safeJsonParse(text);
