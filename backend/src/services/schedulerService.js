@@ -20,6 +20,7 @@ const UserPreferences = require('../models/UserPreferences');
 let jobs = [];
 let fetchRunning = false;
 let briefingRunning = false;
+let staleWatchId = null;
 
 function timeToCron(hhmm, fallback) {
   if (!hhmm || !/^\d{2}:\d{2}$/.test(hhmm)) return fallback;
@@ -170,7 +171,8 @@ async function runBriefing(label) {
 }
 
 async function runStartupFetchIfStale() {
-  const staleMs = Math.max(15, config.scheduler.startupStaleMinutes) * 60 * 1000;
+  // Default 32 min so a missed :00/:30 slot is recovered before the next one
+  const staleMs = Math.max(20, config.scheduler.startupStaleMinutes || 32) * 60 * 1000;
   try {
     const latest = await News.findOne().sort({ fetchedAt: -1 }).select('fetchedAt').lean();
     const ageMs = latest?.fetchedAt ? Date.now() - new Date(latest.fetchedAt).getTime() : staleMs + 1;
@@ -256,11 +258,23 @@ async function startScheduler() {
       logger.error('Startup stale fetch failed', { message: err.message });
     });
   }, 12_000);
+
+  // Catch missed :00/:30 runs (restart mid-slot, free-tier sleep, long previous job)
+  if (staleWatchId) clearInterval(staleWatchId);
+  staleWatchId = setInterval(() => {
+    runStartupFetchIfStale().catch((err) => {
+      logger.error('Stale-watch fetch failed', { message: err.message });
+    });
+  }, 5 * 60 * 1000);
 }
 
 function stopScheduler() {
   jobs.forEach((j) => j.stop());
   jobs = [];
+  if (staleWatchId) {
+    clearInterval(staleWatchId);
+    staleWatchId = null;
+  }
 }
 
 module.exports = {

@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { useRefreshWhenVisible } from '@/hooks/useRefreshWhenVisible';
+import { nextHalfHourLabel, useRefreshWhenVisible } from '@/hooks/useRefreshWhenVisible';
 import Link from 'next/link';
 import { api, formatDate } from '@/lib/api';
 import { NewsCard } from '@/components/NewsCard';
@@ -49,7 +49,7 @@ export default function DashboardPage() {
   }, [load]);
 
   const refreshLive = useCallback(() => load({ silent: Boolean(data) }), [load, data]);
-  useRefreshWhenVisible(refreshLive, 10 * 60 * 1000);
+  useRefreshWhenVisible(refreshLive);
 
   async function handleBookmark(article) {
     const res = await api.bookmark(article._id);
@@ -84,6 +84,7 @@ export default function DashboardPage() {
           </p>
           <p className="mt-1.5 text-xs text-[var(--muted)]">
             Updated {data?.lastUpdated ? formatDate(data.lastUpdated) : '—'}
+            <span className="text-[var(--muted)]/80"> · next check {nextHalfHourLabel()}</span>
           </p>
         </header>
 

@@ -42,7 +42,7 @@ export function NewsList({ fetcher, title, subtitle }) {
 
   useRefreshWhenVisible(() => {
     if (!loading) load(1);
-  }, 10 * 60 * 1000);
+  });
 
   async function handleBookmark(article) {
     try {

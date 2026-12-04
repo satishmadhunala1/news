@@ -91,7 +91,7 @@ export function Sidebar({ open, onClose }) {
           </ul>
         </nav>
         <div className="border-t border-[var(--border)] px-5 py-4 text-xs text-[var(--muted)]">
-          Fresh every 30 minutes
+          Updates at :00 and :30
         </div>
       </aside>
     </>

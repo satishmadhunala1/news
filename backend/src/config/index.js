@@ -89,7 +89,7 @@ const config = {
     // 30-min runs skip Gemini by default so fetches finish in minutes, not tens of minutes
     intervalUseAi: asBool(process.env.SCHEDULER_INTERVAL_USE_AI, false),
     intervalImageEnrichMax: asInt(process.env.SCHEDULER_INTERVAL_IMAGE_MAX, 12),
-    startupStaleMinutes: asInt(process.env.SCHEDULER_STARTUP_STALE_MINUTES, 45),
+    startupStaleMinutes: asInt(process.env.SCHEDULER_STARTUP_STALE_MINUTES, 32),
     // Every 30 minutes: :00 and :30
     intervalCron: process.env.INTERVAL_FETCH_CRON || '*/30 * * * *',
     morningCron: process.env.MORNING_BRIEFING_CRON || '0 9 * * *',
