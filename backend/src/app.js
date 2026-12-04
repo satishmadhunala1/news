@@ -5,6 +5,7 @@ const morgan = require('morgan');
 const config = require('./config');
 const routes = require('./routes');
 const { apiLimiter } = require('./middleware/rateLimiter');
+const { noCacheApi } = require('./middleware/noCache');
 const { notFound, errorHandler } = require('./middleware/errorHandler');
 
 function createApp() {
@@ -34,7 +35,7 @@ function createApp() {
   );
   app.use(express.json({ limit: '1mb' }));
   app.use(morgan(config.nodeEnv === 'production' ? 'combined' : 'dev'));
-  app.use('/api', apiLimiter, routes);
+  app.use('/api', noCacheApi, apiLimiter, routes);
 
   app.use(notFound);
   app.use(errorHandler);

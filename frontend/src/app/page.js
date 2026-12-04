@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { useRefreshWhenVisible } from '@/hooks/useRefreshWhenVisible';
 import Link from 'next/link';
 import { api, formatDate } from '@/lib/api';
 import { NewsCard } from '@/components/NewsCard';
@@ -27,22 +28,28 @@ export default function DashboardPage() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
 
-  async function load() {
-    setLoading(true);
-    setError('');
+  const load = useCallback(async (opts = {}) => {
+    const { silent = false } = opts;
+    if (!silent) {
+      setLoading(true);
+      setError('');
+    }
     try {
       const res = await api.dashboard({ language: 'en' });
       setData(res.data);
     } catch (err) {
-      setError(err.message);
+      if (!silent) setError(err.message);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
-  }
+  }, []);
 
   useEffect(() => {
     load();
-  }, []);
+  }, [load]);
+
+  const refreshLive = useCallback(() => load({ silent: Boolean(data) }), [load, data]);
+  useRefreshWhenVisible(refreshLive, 10 * 60 * 1000);
 
   async function handleBookmark(article) {
     const res = await api.bookmark(article._id);

@@ -7,6 +7,7 @@ import { EmptyState } from './EmptyState';
 import { ErrorState } from './ErrorState';
 import { api } from '@/lib/api';
 import { useLanguage } from '@/context/LanguageContext';
+import { useRefreshWhenVisible } from '@/hooks/useRefreshWhenVisible';
 
 export function NewsList({ fetcher, title, subtitle }) {
   const { language } = useLanguage();
@@ -38,6 +39,10 @@ export function NewsList({ fetcher, title, subtitle }) {
   useEffect(() => {
     load(1);
   }, [load]);
+
+  useRefreshWhenVisible(() => {
+    if (!loading) load(1);
+  }, 10 * 60 * 1000);
 
   async function handleBookmark(article) {
     try {

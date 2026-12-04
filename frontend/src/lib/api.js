@@ -1,11 +1,20 @@
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
 
 async function request(path, options = {}) {
-  const url = path.startsWith('http') ? path : `${API_URL}${path}`;
+  const method = (options.method || 'GET').toUpperCase();
+  const base = path.startsWith('http') ? path : `${API_URL}${path}`;
+  // Browser ignores fetch cache: 'no-store' in client components — bust cache on GETs
+  const url =
+    method === 'GET'
+      ? `${base}${base.includes('?') ? '&' : '?'}_=${Date.now()}`
+      : base;
   const res = await fetch(url, {
     ...options,
     headers: {
       'Content-Type': 'application/json',
+      ...(method === 'GET'
+        ? { 'Cache-Control': 'no-cache', Pragma: 'no-cache' }
+        : {}),
       ...(options.headers || {}),
     },
     cache: 'no-store',
