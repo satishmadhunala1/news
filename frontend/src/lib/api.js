@@ -11,10 +11,7 @@ async function request(path, options = {}) {
   const res = await fetch(url, {
     ...options,
     headers: {
-      'Content-Type': 'application/json',
-      ...(method === 'GET'
-        ? { 'Cache-Control': 'no-cache', Pragma: 'no-cache' }
-        : {}),
+      ...(method !== 'GET' && method !== 'HEAD' ? { 'Content-Type': 'application/json' } : {}),
       ...(options.headers || {}),
     },
     cache: 'no-store',

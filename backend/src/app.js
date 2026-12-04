@@ -30,7 +30,7 @@ function createApp() {
     cors({
       origin: corsOrigins,
       methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-      allowedHeaders: ['Content-Type', 'x-api-secret'],
+      allowedHeaders: ['Content-Type', 'x-api-secret', 'Cache-Control', 'Pragma'],
     })
   );
   app.use(express.json({ limit: '1mb' }));
