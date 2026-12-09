@@ -1,6 +1,7 @@
 'use client';
 
-import { Bookmark, ArrowUpRight } from 'lucide-react';
+import { useState } from 'react';
+import { Bookmark, ArrowUpRight, Share2, Check } from 'lucide-react';
 import { formatDate, labelize } from '@/lib/api';
 import { useLanguage } from '@/context/LanguageContext';
 import { getDisplayContent } from '@/lib/articleDisplay';
@@ -34,6 +35,26 @@ export function NewsCard({ article, onBookmark, featured = false }) {
   const hasImage = Boolean(article.imageUrl);
   const channel = getChannelName(article);
   const softBg = placeholderTone(article);
+  const [copied, setCopied] = useState(false);
+
+  async function shareArticle(e) {
+    e.stopPropagation();
+    if (navigator.share) {
+      try {
+        await navigator.share({ title, url: article.url });
+        return;
+      } catch (err) {
+        if (err?.name === 'AbortError') return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(article.url);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      window.prompt('Copy this link:', article.url);
+    }
+  }
 
   function openArticle(e) {
     if (e.target.closest('[data-stop-card-nav]')) return;
@@ -102,26 +123,40 @@ export function NewsCard({ article, onBookmark, featured = false }) {
         <p className="line-clamp-3 text-sm leading-relaxed text-[var(--muted)]">{oneLiner}</p>
 
         <div className="mt-auto flex items-center justify-between gap-3 pt-3">
-          {onBookmark ? (
+          <div className="flex items-center gap-1">
+            {onBookmark ? (
+              <button
+                type="button"
+                data-stop-card-nav
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onBookmark(article);
+                }}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs transition ${
+                  article.bookmarked
+                    ? 'bg-[var(--accent-soft)] text-[var(--accent)]'
+                    : 'text-[var(--muted)] hover:bg-[var(--chip)] hover:text-[var(--brand-ink)]'
+                }`}
+              >
+                <Bookmark size={14} fill={article.bookmarked ? 'currentColor' : 'none'} />
+                {article.bookmarked ? 'Saved' : 'Save'}
+              </button>
+            ) : null}
             <button
               type="button"
               data-stop-card-nav
-              onClick={(e) => {
-                e.stopPropagation();
-                onBookmark(article);
-              }}
+              onClick={shareArticle}
+              aria-label="Share story"
               className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs transition ${
-                article.bookmarked
+                copied
                   ? 'bg-[var(--accent-soft)] text-[var(--accent)]'
                   : 'text-[var(--muted)] hover:bg-[var(--chip)] hover:text-[var(--brand-ink)]'
               }`}
             >
-              <Bookmark size={14} fill={article.bookmarked ? 'currentColor' : 'none'} />
-              {article.bookmarked ? 'Saved' : 'Save'}
+              {copied ? <Check size={14} /> : <Share2 size={14} />}
+              {copied ? 'Copied' : 'Share'}
             </button>
-          ) : (
-            <span />
-          )}
+          </div>
           <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--accent)] transition group-hover:gap-1.5">
             Read <ArrowUpRight size={14} />
           </span>
