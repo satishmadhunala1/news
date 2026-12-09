@@ -1,55 +1,27 @@
-/**
- * On Vercel, call same-origin `/api/backend/*` so Next can wake/retry Render.
- * Localhost still talks to the Express API directly.
- */
-function resolveApiBase() {
-  if (typeof window !== 'undefined') {
-    const host = window.location.hostname;
-    if (host !== 'localhost' && host !== '127.0.0.1') {
-      return '/api/backend';
-    }
-  }
-  return process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
-}
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
 
 async function request(path, options = {}) {
   const method = (options.method || 'GET').toUpperCase();
-  const API_URL = resolveApiBase();
   const base = path.startsWith('http') ? path : `${API_URL}${path}`;
-  // Bust browser cache on GETs (cache: 'no-store' is ignored in client components)
+  // Browser ignores fetch cache: 'no-store' in client components — bust cache on GETs
   const url =
     method === 'GET'
       ? `${base}${base.includes('?') ? '&' : '?'}_=${Date.now()}`
       : base;
+  const res = await fetch(url, {
+    ...options,
+    headers: {
+      ...(method !== 'GET' && method !== 'HEAD' ? { 'Content-Type': 'application/json' } : {}),
+      ...(options.headers || {}),
+    },
+    cache: 'no-store',
+  });
 
-  const headers = {
-    ...(method !== 'GET' && method !== 'HEAD' ? { 'Content-Type': 'application/json' } : {}),
-    ...(options.headers || {}),
-  };
-
-  let lastErr;
-  // One client retry helps when Render is still waking through the proxy
-  for (let attempt = 0; attempt < 2; attempt += 1) {
-    try {
-      const res = await fetch(url, {
-        ...options,
-        headers,
-        cache: 'no-store',
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(data.error || `Request failed (${res.status})`);
-      }
-      return data;
-    } catch (err) {
-      lastErr = err;
-      if (attempt === 0) {
-        await new Promise((r) => setTimeout(r, 2500));
-        continue;
-      }
-    }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.error || `Request failed (${res.status})`);
   }
-  throw lastErr;
+  return data;
 }
 
 function withLang(params = {}, language) {

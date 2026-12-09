@@ -27,31 +27,19 @@ export default function DashboardPage() {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
-  const [statusNote, setStatusNote] = useState('');
 
   const load = useCallback(async (opts = {}) => {
     const { silent = false } = opts;
     if (!silent) {
       setLoading(true);
       setError('');
-      setStatusNote('Loading briefing…');
     }
-    const slowTimer = !silent
-      ? setTimeout(() => {
-          setStatusNote('Waking news server (first open can take up to a minute)…');
-        }, 4000)
-      : null;
     try {
       const res = await api.dashboard({ language: 'en' });
       setData(res.data);
-      setStatusNote('');
     } catch (err) {
-      if (!silent) {
-        setError(err.message);
-        setStatusNote('');
-      }
+      if (!silent) setError(err.message);
     } finally {
-      if (slowTimer) clearTimeout(slowTimer);
       if (!silent) setLoading(false);
     }
   }, []);
@@ -95,12 +83,8 @@ export default function DashboardPage() {
             A calm desk for the stories that matter across your cities.
           </p>
           <p className="mt-1.5 text-xs text-[var(--muted)]">
-            {loading && statusNote
-              ? statusNote
-              : `Updated ${data?.lastUpdated ? formatDate(data.lastUpdated) : '—'}`}
-            {!loading ? (
-              <span className="text-[var(--muted)]/80"> · next check {nextHalfHourLabel()}</span>
-            ) : null}
+            Updated {data?.lastUpdated ? formatDate(data.lastUpdated) : '—'}
+            <span className="text-[var(--muted)]/80"> · next check {nextHalfHourLabel()}</span>
           </p>
         </header>
 
