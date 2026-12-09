@@ -27,6 +27,7 @@ export default function DashboardPage() {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
+  const [nextCheck, setNextCheck] = useState('');
 
   const load = useCallback(async (opts = {}) => {
     const { silent = false } = opts;
@@ -37,6 +38,7 @@ export default function DashboardPage() {
     try {
       const res = await api.dashboard({ language: 'en' });
       setData(res.data);
+      setNextCheck(nextHalfHourLabel());
     } catch (err) {
       if (!silent) setError(err.message);
     } finally {
@@ -84,7 +86,9 @@ export default function DashboardPage() {
           </p>
           <p className="mt-1.5 text-xs text-[var(--muted)]">
             Updated {data?.lastUpdated ? formatDate(data.lastUpdated) : '—'}
-            <span className="text-[var(--muted)]/80"> · next check {nextHalfHourLabel()}</span>
+            {nextCheck ? (
+              <span className="text-[var(--muted)]/80"> · next check {nextCheck}</span>
+            ) : null}
           </p>
         </header>
 
