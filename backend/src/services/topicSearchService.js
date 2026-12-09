@@ -22,22 +22,27 @@ function inferLocationFromQuery(q) {
   const rules = [
     {
       id: 'greater-noida',
-      needles: ['greater noida', 'noida', 'gautam buddh', 'gautam buddha', 'yeida'],
+      needles: [
+        'greater noida',
+        'noida',
+        'gautam buddh',
+        'gautam buddha',
+        'yeida',
+        'sharda university',
+      ],
     },
     {
       id: 'uttar-pradesh',
       needles: [
         'uttar pradesh',
-        ' u.p',
-        ' up ',
+        'u.p.',
+        'up',
         'yogi',
         'lucknow',
         'varanasi',
         'prayagraj',
         'kanpur',
         'gorakhpur',
-        'sharada',
-        'sharda',
         'ayodhya',
         'meerut',
       ],
@@ -51,9 +56,10 @@ function inferLocationFromQuery(q) {
     },
   ];
 
-  const padded = ` ${blob} `;
+  // Whole-word match so "up" does not hit "update" and "noida" does not hit unrelated words
+  const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   for (const rule of rules) {
-    if (rule.needles.some((n) => padded.includes(n) || blob.includes(n.trim()))) {
+    if (rule.needles.some((n) => new RegExp(`(^|[^a-z])${escape(n)}([^a-z]|$)`).test(blob))) {
       return rule.id;
     }
   }
